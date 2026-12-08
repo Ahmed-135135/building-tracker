@@ -101,7 +101,7 @@ a{color:var(--pri)}
 .sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
 .sum div{background:var(--bg);border-radius:12px;padding:8px;text-align:center}.sum b{display:block;font-size:19px;white-space:nowrap}.sum span{font-size:13px;color:var(--mut)}
 label.f{display:block;margin:12px 0 4px;font-weight:600}
-input[type=text],input[type=tel],input[type=number],input[type=date],input[type=month],select,textarea{width:100%;font-size:17px;padding:10px 12px;min-height:48px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
+input[type=text],input[type=password],input[type=tel],input[type=number],input[type=date],input[type=month],select,textarea{width:100%;font-size:17px;padding:10px 12px;min-height:48px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
 input.big{font-size:28px;font-weight:700;text-align:center}
 .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .chips button{min-height:52px;border:2px solid var(--line);background:var(--bg);border-radius:12px;font-weight:600;cursor:pointer}
@@ -126,6 +126,8 @@ input.big{font-size:28px;font-weight:700;text-align:center}
 .stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){.win{transition:none}}
 </style>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -136,17 +138,16 @@ input.big{font-size:28px;font-weight:700;text-align:center}
     <span class="ml" id="mLbl">…</span>
     <button id="mPrev" aria-label="الشهر السابق">‹</button>
     <button class="role" id="role" type="button" hidden></button>
+    <button class="role" id="logout" type="button" hidden>خروج</button>
   </div>
   <nav class="tabs" id="tabs"></nav>
 </header>
 <main>
-  <form id="setup" class="card" hidden style="max-width:440px;margin:24px auto">
-    <h2>أول تشغيل على هذا الجهاز</h2>
-    <p class="mut">البيانات تُحفظ داخل هذا الجهاز فقط.</p>
-    <label class="f" for="sN">اسمك</label><input type="text" id="sN" autocomplete="off">
-    <label class="f">من يستخدم هذا الجهاز؟</label>
-    <div class="chips" id="sR" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" data-m="manager" class="on">المسؤول</button><button type="button" data-m="owner">المالك</button></div>
-    <div class="err" id="sErr"></div><button class="btn" type="submit">ابدأ</button>
+  <form id="login" class="card" hidden style="max-width:420px;margin:30px auto">
+    <h2>تسجيل الدخول</h2>
+    <label class="f" for="lE">الإيميل</label><input type="text" id="lE" dir="ltr" autocomplete="username" inputmode="email">
+    <label class="f" for="lP">كلمة السر</label><input type="password" id="lP" dir="ltr" autocomplete="current-password">
+    <div class="err" id="lErr"></div><button class="btn" type="submit" id="lGo">دخول</button>
   </form>
   <div id="msg" class="note" hidden></div>
   <section class="view" id="v-home"></section>
@@ -157,7 +158,6 @@ input.big{font-size:28px;font-weight:700;text-align:center}
   <section class="view" id="v-exp"></section>
   <section class="view" id="v-mnt"></section>
   <section class="view" id="v-log"></section>
-  <section class="view" id="v-bak"></section>
   <section class="view" id="v-units"></section>
 </main>
 <div class="ov" id="ov"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
@@ -272,6 +272,10 @@ function rUnits(){
    <div class="g2"><div><label class="f" for="cW1">عداد مياه العمارة الأولى</label><input type="text" id="cW1" dir="ltr" value="${esc(S.cfg.water1||'')}"></div><div><label class="f" for="cW2">عداد مياه العمارة الثانية</label><input type="text" id="cW2" dir="ltr" value="${esc(S.cfg.water2||'')}"></div></div>
    <label class="f" for="cLim">أي مصروف أكبر من هذا المبلغ يحتاج موافقتك (جنيه)</label><input type="number" id="cLim" inputmode="numeric" value="${esc(lim())}">
    <button class="btn sec" type="submit">حفظ الإعدادات</button></form></div>
+  <div class="card"><h2>استيراد من نسخة الموبايل</h2><p class="mut">لو أدخلت بيانات في نسخة الموبايل السابقة، اختر ملف «إرسال نسخة» منها هنا. تُضاف بيانات المستأجرين والدفعات والمصروفات والصيانة والصور، ولا يتكرر ما سبق استيراده.</p>
+  <label class="photo"><input type="file" id="impL" accept=".json,application/json"><span>اختر ملف النسخة</span></label><div class="err" id="impLE"></div></div>
+  <div class="card"><h2>المستخدمون والصلاحيات</h2><p class="mut">أضف المستخدم من Supabase أولاً، ثم اختر صلاحيته هنا. «بدون صلاحية» لا يرى أي بيانات.</p>
+  ${(S.profiles||[]).map(p=>`<div class="urow" style="flex-wrap:wrap"><span style="flex:1 1 180px"><span dir="ltr" class="mut">${esc(p.email)}</span><input type="text" data-pn="${esc(p.id)}" value="${esc(p.name||'')}" placeholder="الاسم"></span><select data-pr="${esc(p.id)}" style="flex:0 1 160px">${[['owner','المالك'],['manager','المسؤول'],['lawyer','المحامي'],['none','بدون صلاحية']].map(([k,l])=>`<option value="${k}"${p.role===k?' selected':''}>${l}</option>`).join('')}</select><button class="sbtn" data-ps="${esc(p.id)}">حفظ</button></div>`).join('')}</div>
   ${S.units.some(u=>u.sample)||S.pays.some(p=>p.sample)?`<div class="card"><h2>البيانات التجريبية</h2><p class="mut">يحذف الأسماء والإيجارات والدفعات التجريبية، ويترك الشقق فاضية لتدخل البيانات الحقيقية.</p><button class="btn warn" id="clrS">حذف البيانات التجريبية</button></div>`:''}`;
 }
 function rExp(){
@@ -400,7 +404,7 @@ function render(){
   $('#mLbl').textContent=mLabel(selM);
   for(const b of document.querySelectorAll('#tabs button'))b.classList.toggle('on',b.dataset.v===S.view);
   for(const v of document.querySelectorAll('.view'))v.classList.toggle('on',v.id==='v-'+S.view);
-  ({bak:rBak,home:rHome,sum:rSum,dash:rDash,collect:rCollect,ten:rTen,exp:rExp,mnt:rMnt,log:rLog,units:rUnits})[S.view]();
+  ({home:rHome,sum:rSum,dash:rDash,collect:rCollect,ten:rTen,exp:rExp,mnt:rMnt,log:rLog,units:rUnits})[S.view]();
   if($('#ov').classList.contains('on')&&openUnit.id&&!$('#sheet').dataset.busy)openUnit(openUnit.id,true);
 }
 
@@ -529,7 +533,7 @@ document.addEventListener('click',async e=>{
 document.addEventListener('input',e=>{if(e.target.id==='tS')tEnd();if(e.target.id==='xAmt'){const a=toNum(e.target.value);$('#xHint').textContent=a>lim()&&!S.realOwner?'هذا المبلغ سيُرسل للمالك للموافقة أولاً.':''}});
 document.addEventListener('change',e=>{if(e.target.id==='tU'){const u=uById(e.target.value);if(u)$('#tM').value=u.elec||''}if(e.target.type==='file'){const l=e.target.closest('.photo');if(l&&e.target.files[0]){l.classList.add('has');l.querySelector('span').textContent='تم اختيار الصورة ✓'}}});
 document.addEventListener('submit',e=>{if(e.target.id==='tenF')saveTen(e);else if(e.target.id==='expF')saveExp(e);else if(e.target.id==='mntF')saveMnt(e);else if(e.target.id==='fixF')saveFix(e);else if(e.target.id==='payF')savePay(e);else if(e.target.id==='edF')saveEdit(e,false);else if(e.target.id==='cfgF'){e.preventDefault();
-  db.doc('config/main').set({due:Math.min(28,Math.max(1,toNum($('#cDue').value)||5)),start:$('#cStart').value||curM,limit:toNum($('#cLim').value)||2000,water1:$('#cW1').value.trim().slice(0,40),water2:$('#cW2').value.trim().slice(0,40),at:Date.now()}).then(()=>toast('تم حفظ الإعدادات'),x=>toast('تعذّر الحفظ'))}});
+  db.doc('config/main').set({due:Math.min(28,Math.max(1,toNum($('#cDue').value)||5)),start:$('#cStart').value||curM,limit:toNum($('#cLim').value)||2000,water1:$('#cW1').value.trim().slice(0,40),water2:$('#cW2').value.trim().slice(0,40)}).then(()=>toast('تم حفظ الإعدادات'),x=>toast('تعذّر الحفظ'))}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 $('#mPrev').onclick=()=>{selM=addM(selM,-1);render()};
 $('#mNext').onclick=()=>{selM=addM(selM,1);render()};
@@ -550,10 +554,9 @@ const ICO={
  exp:'<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
  mnt:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.8-.7-.7-2.8z"/>',
  log:'<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
- bak:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',
  units:'<path d="M4 22V3h11v19M15 9h5v13M2 22h20"/><path d="M8 7h3M8 11h3M8 15h3"/>'};
-const TCOL={sum:'#b07d12',dash:'#0e5d66',collect:'#1d9a57',ten:'#3a6fd8',exp:'#c0621c',mnt:'#d4423f',log:'#6b5bb5',units:'#8a7a5c',bak:'#2f7d8c'};
-function navList(){return S.owner?[['sum','الملخص'],['dash','لوحتي'],['collect','تحصيل'],['ten','مستأجر جديد'],['exp','مصروفات'],['mnt','صيانة'],['log','السجل'],['units','الشقق'],['bak','نسخة ومزامنة']]:[['collect','تحصيل'],['ten','مستأجر جديد'],['exp','مصروفات'],['mnt','صيانة'],['log','السجل'],['bak','نسخة ومزامنة']]}
+const TCOL={sum:'#b07d12',dash:'#0e5d66',collect:'#1d9a57',ten:'#3a6fd8',exp:'#c0621c',mnt:'#d4423f',log:'#6b5bb5',units:'#8a7a5c'};
+function navList(){return S.owner?[['sum','الملخص'],['dash','لوحتي'],['collect','تحصيل'],['ten','مستأجر جديد'],['exp','مصروفات'],['mnt','صيانة'],['log','السجل'],['units','الشقق']]:[['collect','تحصيل'],['ten','مستأجر جديد'],['exp','مصروفات'],['mnt','صيانة'],['log','السجل']]}
 function sumCard(){
   const b=S.bf,us=S.units.filter(u=>!b||u.b===b),occ=us.filter(u=>u.tenant);
   const due=occ.reduce((s,u)=>s+(+u.rent||0),0),col=us.reduce((s,u)=>s+paidFor(u,selM),0);
@@ -576,7 +579,7 @@ function rHome(){
   const pX=S.exps.filter(x=>x.status==='pending'&&!x.void).length,pR=S.reqs.filter(r=>r.status==='pending').length;
   const opM=S.maint.filter(m=>m.status!=='done'&&!m.void).length;
   const net=S.units.reduce((s,u)=>s+paidFor(u,selM),0)-expFor(0,selM);
-  const sub={sum:'الصافي '+money(net),dash:S.owner&&(pX+pR)?ar(pX+pR)+' طلب موافقة':'المحصّل والمتأخر',collect:late?ar(late)+' شقة لم تدفع كاملاً':'تسجيل الإيجار',ten:pR?ar(pR)+' بانتظار الموافقة':'شقة فاضية',exp:pX?ar(pX)+' بانتظار الموافقة':'فواتير السلم والمياه',mnt:opM?ar(opM)+' مشكلة مفتوحة':'بلاغ أو إصلاح',log:'كل الدفعات',bak:lastSync(),units:'المستأجرون والعقود'};
+  const sub={sum:'الصافي '+money(net),dash:S.owner&&(pX+pR)?ar(pX+pR)+' طلب موافقة':'المحصّل والمتأخر',collect:late?ar(late)+' شقة لم تدفع كاملاً':'تسجيل الإيجار',ten:pR?ar(pR)+' بانتظار الموافقة':'شقة فاضية',exp:pX?ar(pX)+' بانتظار الموافقة':'فواتير السلم والمياه',mnt:opM?ar(opM)+' مشكلة مفتوحة':'بلاغ أو إصلاح',log:'كل الدفعات',units:'المستأجرون والعقود'};
   const hot={dash:S.owner&&(pX+pR),collect:late,ten:pR,exp:pX,mnt:opM};
   $('#v-home').innerHTML=`${sampleNote()}<div class="home">${navList().map(([v,l])=>`<button class="tile" data-v="${v}" style="--tc:${TCOL[v]}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[v]}</svg></span><b>${l}</b><small${hot[v]?' class="hot"':''}>${sub[v]}</small></button>`).join('')}</div>`;
 }
@@ -590,124 +593,106 @@ async function loadNames(){
   try{const ps=await user.profiles(ids);for(const i of ids)S.names[i]=ps?.[i]?.name||'مستخدم';render()}catch(e){}
 }
 tabs();render();
-/* ---------- local device storage ---------- */
-var TABLES=['units','config','pays','exps','maint','reqs','people'];
-var DATA={};var IDB=null;var ME=null;var subs={};
-function lsGet(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
-function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-function lastSync(){const t=lsGet('bt_sync');return t?'آخر مزامنة '+dt(t):'إرسال واستقبال البيانات'}
-function idbOpen(){return new Promise((ok,no)=>{const r=indexedDB.open('building-tracker',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('tables');d.createObjectStore('files')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
-function idb(store,mode,fn){return new Promise((ok,no)=>{const tx=IDB.transaction(store,mode);const req=fn(tx.objectStore(store));tx.oncomplete=()=>ok(req?req.result:undefined);tx.onerror=()=>no(tx.error)})}
-const saveT=t=>idb('tables','readwrite',st=>st.put(DATA[t],t));
-function notify(t){(subs[t]||[]).forEach(f=>f(DATA[t]))}
-async function commit(t){await saveT(t);notify(t)}
+/* ---------- Supabase ---------- */
+const CFG=window.APP_CONFIG||{};
+let SB=null;
+const MAP={by:'by_user',end:'end_date',limit:'lim',desc:'descr',before:'before_img',after:'after_img'};
+const toCol=k=>MAP[k]||k.replace(/[A-Z]/g,c=>'_'+c.toLowerCase());
+const COLS={
+ units:['id','b','label','floor','n','sample','tenant','phone','rent','deposit','start','end','elec','meters','notes','idImg','contractImg','by','at'],
+ config:['id','due','start','limit','water1','water2'],
+ pays:['id','unit','month','amount','method','receipt','note','by','at','sample','void','voidBy','voidAt'],
+ exps:['id','b','cat','amount','note','receipt','month','status','by','at','maintId','void','decidedBy','decidedAt'],
+ maint:['id','unit','b','desc','before','status','by','at','cost','tech','after','fixedBy','fixedAt','void'],
+ reqs:['id','unit','tenant','phone','rent','deposit','start','end','elec','meters','idImg','contractImg','status','by','at','decidedBy','decidedAt']};
+const toRow=(t,o)=>{const r={};for(const k of COLS[t])if(k in o&&o[k]!==undefined)r[toCol(k)]=o[k];return r};
+const fromRow=(t,r)=>{const o={};for(const k of COLS[t]){const v=r[toCol(k)];if(v!==null&&v!==undefined)o[k]=(typeof v==='string'&&/^-?\d+(\.\d+)?$/.test(v)&&['amount','rent','deposit','cost','limit','at'].includes(k))?Number(v):v}return o};
+const UPS=new Set(['units','config']);const subs={};const pend={};
+const chk=r=>{if(r.error)throw new Error(r.error.message);return r};
+async function refresh(t){
+  const r=await SB.from(t).select('*');
+  const fs=subs[t]||[];if(r.error){fs.forEach(f=>f(null,r.error));return}
+  const rows=r.data.map(x=>fromRow(t,x));fs.forEach(f=>f(rows));
+}
+const later=t=>{clearTimeout(pend[t]);pend[t]=setTimeout(()=>refresh(t),250)};
 function docRef(t,id){return{
-  async set(o){const r={...o,id};const i=DATA[t].findIndex(x=>x.id===id);if(i>=0)DATA[t][i]=r;else DATA[t].push(r);await commit(t)},
-  async update(o){const i=DATA[t].findIndex(x=>x.id===id);if(i<0)throw new Error('غير موجود');DATA[t][i]={...DATA[t][i],...o};await commit(t)},
-  async delete(){DATA[t]=DATA[t].filter(x=>x.id!==id);await commit(t)},
-  onSnapshot(cb){(subs[t]=subs[t]||[]).push(rows=>{const r=rows.find(x=>x.id===id);cb({exists:!!r,data:()=>r||{}})});cb((()=>{const r=DATA[t].find(x=>x.id===id);return{exists:!!r,data:()=>r||{}}})())}}}
+  async set(o){const r=toRow(t,{...o,id});chk(UPS.has(t)?await SB.from(t).upsert(r):await SB.from(t).insert(r));later(t)},
+  async update(o){chk(await SB.from(t).update(toRow(t,o)).eq('id',id));later(t)},
+  async delete(){chk(await SB.from(t).delete().eq('id',id));later(t)},
+  onSnapshot(cb,err){(subs[t]=subs[t]||[]).push((rows,e)=>{if(e)return err&&err(e);const r=rows.find(x=>x.id===id);cb({exists:!!r,data:()=>r||{}})});later(t)}}}
 function mkDb(){return{
-  collection:t=>({doc:id=>docRef(t,id),onSnapshot(cb){const f=rows=>cb({docs:rows.map(r=>({id:r.id,data:()=>r})),metadata:{fromCache:false}});(subs[t]=subs[t]||[]).push(f);f(DATA[t])}}),
+  collection:t=>({doc:id=>docRef(t,id),onSnapshot(cb,err){(subs[t]=subs[t]||[]).push((rows,e)=>{if(e)return err&&err(e);cb({docs:rows.map(r=>({id:r.id,data:()=>r})),metadata:{fromCache:false}})});later(t)}}),
   doc:p=>{const[t,id]=p.split('/');return docRef(t,id)}}}
-function seed(){
-  const u=[],A=n=>n.toLocaleString('ar-EG');
-  const add=(b,label,floor,n)=>u.push({id:'b'+b+'u'+String(n).padStart(2,'0'),b,label,floor,n,tenant:'',phone:'',rent:0,deposit:0,start:'',end:'',elec:'',notes:''});
-  for(let n=1;n<=8;n++)add(1,'شقة '+A(n),Math.ceil(n/2),n);add(1,'البدروم',0,0);
-  for(let n=1;n<=11;n++)add(2,'شقة '+A(n),n<=10?Math.ceil(n/2):6,n);add(2,'البدروم',0,0);
-  DATA.units=u;DATA.config=[{id:'main',due:5,start:curM,limit:2000,at:0}];
-}
-const blobToDU=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
-function fileIds(){const s=new Set();for(const t of TABLES)for(const r of DATA[t])for(const k of['receipt','idImg','contractImg','before','after'])if(r[k])s.add(r[k]);return[...s]}
-async function exportData(btn){
-  btn.disabled=true;btn.textContent='جاري التجهيز…';
-  try{
-    const files={};for(const id of fileIds()){const b=await idb('files','readonly',st=>st.get(id));if(b)files[id]=await blobToDU(b)}
-    const out={app:'building-tracker',v:1,at:Date.now(),from:{id:ME.id,name:ME.name,role:ME.role},tables:DATA,files};
-    const name='عمارات-'+(ME.role==='owner'?'المالك':'المسؤول')+'-'+todayS+'.json';
-    const blob=new Blob([JSON.stringify(out)],{type:'application/json'});
-    const file=new File([blob],name,{type:'application/json'});
-    let shared=false;
-    try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});shared=true}}catch(e){if(e&&e.name==='AbortError'){btn.disabled=false;btn.textContent='إرسال نسخة';return}}
-    if(!shared){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-    lsSet('bt_sync',Date.now());toast(shared?'تم تجهيز النسخة للإرسال':'تم حفظ الملف في التنزيلات، أرسله بالواتساب');render();
-  }catch(e){toast('تعذّر التصدير: '+(e?.message||''))}
-  btn.disabled=false;btn.textContent='إرسال نسخة';
-}
-async function importData(file){
-  let j;try{j=JSON.parse(await file.text())}catch(e){throw new Error('الملف غير صالح')}
-  if(j.app!=='building-tracker'||!j.tables)throw new Error('هذا ليس ملف نسخة من التطبيق');
-  const fromOwner=j.from?.role==='owner';let added=0,updated=0;
-  const stamp=r=>Math.max(+r.at||0,+r.voidAt||0,+r.decidedAt||0,+r.fixedAt||0);
-  for(const t of TABLES){
-    for(const r of (j.tables[t]||[])){
-      if(!r||!r.id)continue;const i=DATA[t].findIndex(x=>x.id===r.id);
-      if(S.realOwner&&!fromOwner){
-        if(t==='people'){if(i<0)DATA[t].push(r);else DATA[t][i]={...DATA[t][i],name:r.name};continue}
-        if(!['pays','exps','maint','reqs'].includes(t))continue;
-        if(i<0){const x={...r};if(t==='exps'){x.status=(+x.amount>lim())?'pending':'ok';x.void=false}if(t==='reqs')x.status='pending';if(t==='pays'||t==='maint')x.void=false;if(t==='maint'&&x.status!=='done')x.status='open';DATA[t].push(x);added++}
-        else if(t==='maint'&&DATA[t][i].status==='open'&&r.status==='done'){Object.assign(DATA[t][i],{status:'done',cost:r.cost,tech:r.tech,after:r.after,fixedBy:r.fixedBy,fixedAt:r.fixedAt});updated++}
-      }else{
-        if(i<0){DATA[t].push(r);added++}else if(stamp(r)>stamp(DATA[t][i])){DATA[t][i]=r;updated++}
-      }
-    }
-  }
-  for(const[id,du]of Object.entries(j.files||{})){const have=await idb('files','readonly',st=>st.getKey(id));if(have===undefined){const b=await(await fetch(du)).blob();await idb('files','readwrite',st=>st.put(b,id))}}
-  for(const t of TABLES)await commit(t);
-  lsSet('bt_sync',Date.now());
-  return{added,updated,from:j.from?.name||''};
-}
-function rBak(){
-  const n=t=>DATA[t]?DATA[t].length:0;
-  $('#v-bak').innerHTML=`<div class="note"><b>مهم:</b> البيانات محفوظة داخل هذا الجهاز فقط، ولا تصل لأي جهاز آخر وحدها. لكي تصل تسجيلات المسؤول للمالك، يرسل أحدهما نسخة بالواتساب، والآخر يفتحها من «استقبال نسخة».</div>
-  <div class="card"><h2>إرسال نسخة</h2><p class="mut">يجهّز ملفاً فيه كل البيانات والصور، لترسله بالواتساب أو تحفظه كنسخة احتياطية.${S.realOwner?' أرسله للمسؤول بعد تعديل الشقق أو الموافقات، حتى تظهر عنده.':' أرسله للمالك في آخر كل يوم تسجّل فيه شيئاً.'}</p><button class="btn" data-act="export">إرسال نسخة</button></div>
-  <div class="card"><h2>استقبال نسخة</h2><p class="mut">افتح الملف الذي وصلك بالواتساب. التسجيلات الجديدة تُضاف، ولا يُمسح شيء من بياناتك.${S.realOwner?' من نسخة المسؤول تُؤخذ فقط الدفعات والمصروفات والصيانة والطلبات الجديدة، والمصروف الكبير يصلك للموافقة.':''}</p>
-  <label class="photo"><input type="file" id="impF" accept=".json,application/json"><span>اختر ملف النسخة</span></label><div class="err" id="impE"></div></div>
-  <div class="card"><h2>على هذا الجهاز</h2><p>${ar(n('pays'))} دفعة · ${ar(n('exps'))} مصروف · ${ar(n('maint'))} بلاغ صيانة · ${ar(n('reqs'))} طلب مستأجر</p><p class="mut">${esc(lastSync())}</p>
-  <p>المستخدم: <b>${esc(ME?.name||'')}</b> (${ME?.role==='owner'?'المالك':'المسؤول'})</p><button class="btn sec" data-act="switchUser">تغيير المستخدم على هذا الجهاز</button></div>`;
-}
-function showSetup(on){$('#setup').hidden=!on;$('#tabs').hidden=on;for(const v of document.querySelectorAll('.view'))v.hidden=on;$('.mrow').style.visibility=on?'hidden':''}
+async function loadProfiles(){const r=await SB.from('profiles').select('*');if(!r.error){S.profiles=r.data;for(const p of r.data)S.names[p.id]=p.name||p.email||'مستخدم'}}
 document.addEventListener('click',async e=>{
-  const a=e.target.closest('a[href^="/_blob/"]');
-  if(a){e.preventDefault();const w=window.open('','_blank');const b=await idb('files','readonly',st=>st.get(decodeURIComponent(a.getAttribute('href').slice(7))));
-    if(!b){w&&w.close();toast('الصورة غير موجودة على هذا الجهاز');return}const u=URL.createObjectURL(b);if(w)w.location=u;else location.href=u;return}
-  const t=e.target.closest('[data-act]');if(!t)return;
-  if(t.dataset.act==='export')exportData(t);
-  if(t.dataset.act==='switchUser'){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='اضغط مرة أخرى للتأكيد (البيانات لن تُمسح)';return}localStorage.removeItem('bt_me');location.reload()}
+  const a=e.target.closest('a[href^="/_blob/"]');if(!a||!SB)return;e.preventDefault();
+  const w=window.open('','_blank');
+  const r=await SB.storage.from('docs').createSignedUrl(decodeURIComponent(a.getAttribute('href').slice(7)),600);
+  if(r.error){w&&w.close();toast('تعذّر فتح الصورة');return}
+  if(w)w.location=r.data.signedUrl;else location.href=r.data.signedUrl;
 },true);
-document.addEventListener('change',async e=>{
-  if(e.target.id!=='impF'||!e.target.files[0])return;
-  $('#impE').textContent='';
-  try{const r=await importData(e.target.files[0]);toast(`تم الاستقبال${r.from?' من '+r.from:''}: ${ar(r.added)} جديد، ${ar(r.updated)} تحديث`);render()}
-  catch(x){$('#impE').textContent=x.message||'تعذّر الاستيراد'}
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('[data-ps]');if(!t)return;const id=t.dataset.ps;
+  const name=document.querySelector(`[data-pn="${CSS.escape(id)}"]`).value.trim(),role=document.querySelector(`[data-pr="${CSS.escape(id)}"]`).value;
+  if(id===S.me&&role!=='owner'){toast('لا يمكنك إزالة صلاحية المالك عن نفسك');return}
+  t.disabled=true;const r=await SB.from('profiles').update({name,role}).eq('id',id);t.disabled=false;
+  if(r.error)toast('تعذّر الحفظ: '+r.error.message);else{await loadProfiles();render();toast('تم الحفظ')}
 });
-$('#setup').addEventListener('submit',e=>{
-  e.preventDefault();const nm=$('#sN').value.trim();if(!nm){$('#sErr').textContent='اكتب اسمك.';return}
-  ME={id:'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),name:nm.slice(0,40),role:$('#sR .on').dataset.m};
-  lsSet('bt_me',ME);showSetup(false);boot();
-});
-async function boot(){
-  db=mkDb();S.me=ME.id;S.owner=ME.role==='owner';S.names[ME.id]=ME.name;
-  const pi=DATA.people.findIndex(p=>p.id===ME.id);if(pi<0)DATA.people.push({id:ME.id,name:ME.name,role:ME.role,at:Date.now()});else DATA.people[pi].name=ME.name;await saveT('people');
-  user={id:async()=>ME.id,isOwner:async()=>S.owner,profiles:async ids=>{const o={};for(const i of ids){const p=DATA.people.find(x=>x.id===i);o[i]={name:p?p.name:''}}return o}};
-  assets={upload:async blob=>{const id='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await idb('files','readwrite',st=>st.put(blob,id));return{id}}};
-  S.realOwner=S.owner;setRole();
-  db.collection('units').onSnapshot(s=>{S.units=s.docs.map(d=>({...d.data(),id:d.id}));render()});
-  db.collection('pays').onSnapshot(s=>{S.pays=s.docs.map(d=>({...d.data(),id:d.id}));render();loadNames()});
-  db.collection('exps').onSnapshot(s=>{S.exps=s.docs.map(d=>({...d.data(),id:d.id}));render();loadNames()});
-  db.collection('reqs').onSnapshot(s=>{S.reqs=s.docs.map(d=>({...d.data(),id:d.id}));render();loadNames()});
-  db.collection('maint').onSnapshot(s=>{S.maint=s.docs.map(d=>({...d.data(),id:d.id}));render();loadNames()});
-  db.doc('config/main').onSnapshot(s=>{if(s.exists)Object.assign(S.cfg,s.data());render()});
-  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+async function importLocal(file){
+  const j=JSON.parse(await file.text());if(j.app!=='building-tracker'||!j.tables)throw new Error('هذا ليس ملف نسخة من التطبيق');
+  const fmap={};
+  const up=async id=>{if(!id)return null;if(fmap[id]!==undefined)return fmap[id];const du=j.files?.[id];if(!du)return fmap[id]=null;
+    const b=await(await fetch(du)).blob();const path=S.me+'/imp-'+id+'.'+(b.type==='application/pdf'?'pdf':'jpg');
+    const r=await SB.storage.from('docs').upload(path,b,{contentType:b.type||'image/jpeg',upsert:true});return fmap[id]=r.error?null:path};
+  const strip=o=>{const x={...o};for(const k of['by','voidBy','decidedBy','fixedBy'])delete x[k];return x};
+  let n=0;
+  for(const u of (j.tables.units||[])){if(!u.tenant&&!u.elec)continue;const x=strip(u);x.idImg=await up(u.idImg);x.contractImg=await up(u.contractImg);x.sample=false;chk(await SB.from('units').upsert(toRow('units',x)));n++}
+  const c=(j.tables.config||[])[0];if(c)chk(await SB.from('config').upsert(toRow('config',{...c,id:'main'})));
+  for(const t of['pays','exps','maint','reqs']){
+    const have=new Set((await SB.from(t).select('id')).data?.map(r=>r.id)||[]);
+    for(const r of (j.tables[t]||[])){if(!r.id||have.has(r.id))continue;const x=strip(r);
+      for(const k of['receipt','idImg','contractImg','before','after'])if(k in x)x[k]=await up(x[k]);
+      chk(await SB.from(t).insert(toRow(t,x)));n++}
+  }
+  for(const t in COLS)later(t);return n;
 }
+document.addEventListener('change',async e=>{if(e.target.id!=='impL'||!e.target.files[0])return;$('#impLE').textContent='جاري الاستيراد…';
+  try{const n=await importLocal(e.target.files[0]);$('#impLE').textContent='';toast('تم استيراد '+ar(n)+' سجل')}catch(x){$('#impLE').textContent='تعذّر الاستيراد: '+(x?.message||'')}});
+function showLogin(on){$('#login').hidden=!on;$('#tabs').hidden=on;for(const v of document.querySelectorAll('.view'))v.hidden=on;$('.mrow').style.visibility=on?'hidden':''}
+$('#login').addEventListener('submit',async e=>{
+  e.preventDefault();$('#lErr').textContent='';$('#lGo').disabled=true;
+  const r=await SB.auth.signInWithPassword({email:$('#lE').value.trim(),password:$('#lP').value});
+  $('#lGo').disabled=false;
+  if(r.error){$('#lErr').textContent='الإيميل أو كلمة السر غير صحيحة.';return}
+  location.reload();
+});
+$('#logout').onclick=async()=>{await SB.auth.signOut();location.reload()};
 (async()=>{
-  try{IDB=await idbOpen()}catch(e){showMsg('هذا المتصفح لا يسمح بحفظ البيانات. استخدم كروم أو سفاري بدون التصفح الخفي.');return}
-  for(const t of TABLES)DATA[t]=(await idb('tables','readonly',st=>st.get(t)))||[];
-  if(!DATA.units.length){seed();await saveT('units');await saveT('config')}
-  ME=lsGet('bt_me');
-  if(!ME){showSetup(true);return}
-  boot();
+  if(!window.supabase||!CFG.url||!CFG.key||CFG.url.includes('PASTE')||CFG.key.includes('PASTE')){showLogin(false);showMsg('لم يتم ضبط الاتصال بقاعدة البيانات بعد. اكتب مفتاح Supabase العام (anon) في ملف config.js.');return}
+  SB=window.supabase.createClient(CFG.url,CFG.key);
+  const {data:{session}}=await SB.auth.getSession();
+  if(!session){showLogin(true);return}
+  showLogin(false);$('#logout').hidden=false;
+  const me=session.user.id;
+  const pr=await SB.from('profiles').select('role').eq('id',me).maybeSingle();
+  const role=pr.data?.role||'none';
+  if(role!=='owner'&&role!=='manager'){showMsg(role==='lawyer'?'قسم المحامي لم يُبنَ بعد.':'حسابك لم يُفعَّل بعد. اطلب من المالك اختيار صلاحيتك.');$('#tabs').hidden=true;for(const v of document.querySelectorAll('.view'))v.hidden=true;return}
+  const tm=setTimeout(()=>showMsg('التحميل يأخذ وقتاً أطول من المعتاد. تأكد من الإنترنت.'),10000);
+  db=mkDb();S.me=me;S.owner=role==='owner';
+  user={id:async()=>me,isOwner:async()=>S.owner,profiles:async ids=>{await loadProfiles();const o={};for(const i of ids){const p=(S.profiles||[]).find(x=>x.id===i);o[i]={name:p?(p.name||p.email):''}}return o}};
+  assets={upload:async blob=>{const ext=blob.type==='application/pdf'?'pdf':'jpg';const path=me+'/'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+'.'+ext;chk(await SB.storage.from('docs').upload(path,blob,{contentType:blob.type||'image/jpeg'}));return{id:path}}};
+  await loadProfiles();
+  S.realOwner=S.owner;setRole();
+  const done=()=>{if(++S.loaded>=2){clearTimeout(tm);showMsg('')}};
+  db.collection('units').onSnapshot(s=>{S.units=s.docs.map(d=>({...d.data(),id:d.id}));if(!S.units.length)showMsg('لم تُضف الشقق بعد. شغّل ملف schema.sql في Supabase.');done();render()},x=>{clearTimeout(tm);showMsg('تعذّر تحميل الشقق: '+(x?.message||''))});
+  db.collection('pays').onSnapshot(s=>{S.pays=s.docs.map(d=>({...d.data(),id:d.id}));done();render();loadNames()},x=>showMsg('تعذّر تحميل الدفعات'));
+  db.collection('exps').onSnapshot(s=>{S.exps=s.docs.map(d=>({...d.data(),id:d.id}));render();loadNames()},()=>{});
+  db.collection('reqs').onSnapshot(s=>{S.reqs=s.docs.map(d=>({...d.data(),id:d.id}));render();loadNames()},()=>{});
+  db.collection('maint').onSnapshot(s=>{S.maint=s.docs.map(d=>({...d.data(),id:d.id}));render();loadNames()},()=>{});
+  db.doc('config/main').onSnapshot(s=>{if(s.exists)Object.assign(S.cfg,s.data());render()},()=>{});
+  SB.channel('all').on('postgres_changes',{event:'*',schema:'public'},p=>{if(COLS[p.table])later(p.table)}).subscribe();
+  setInterval(()=>{for(const t in COLS)later(t)},120000);
 })();
-
 }
 </script>
 </body>
