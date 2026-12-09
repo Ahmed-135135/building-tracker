@@ -148,6 +148,13 @@ h2,.lead{font-weight:700}
 .chips button.on{background:#b4532a;border-color:#b4532a}
 .win{border-radius:10px;box-shadow:none}
 .st-paid{background:#4d9a5f}.st-late{background:#c2412d}.st-part{background:#e0a03a}.st-vac{background:#b8ada2}
+.win{position:relative}
+.win:has(.cbadge){padding-top:22px}
+.cbadge{position:absolute;top:4px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#fff;color:var(--late);font-size:11px;font-weight:700;border-radius:999px;padding:0 7px;line-height:18px;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.calert{background:color-mix(in srgb,var(--late) 8%,var(--card));border:1.5px solid color-mix(in srgb,var(--late) 35%,transparent);border-radius:18px;padding:14px;margin-bottom:14px}
+.calert h3{color:var(--late);margin:0 0 6px}
+.crow{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 0;text-align:start;cursor:pointer;font:inherit;color:inherit}
+.crow:last-child{border:0}.crow .pill{white-space:nowrap;flex:none}
 </style>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
@@ -236,7 +243,12 @@ function showMsg(t){const e=$('#msg');e.hidden=!t;e.textContent=t||''}
 const sorted=()=>[...S.units].sort((a,b)=>(a.b-b.b)||((a.floor||0)-(b.floor||0))||((a.n||0)-(b.n||0)));
 
 /* ---------- facade ---------- */
-function win(u){const s=status(u,selM);return `<button class="win st-${s}" data-u="${esc(u.id)}"><b>${esc(u.label)}</b><small>${esc(u.tenant||'—')}</small><i>${ST[s]}</i></button>`}
+var CALERT='B';
+const soonC=()=>S.units.filter(u=>u.tenant&&u.end&&daysTo(u.end)<=30).sort((a,b)=>a.end.localeCompare(b.end));
+const endTxt=d=>d<0?'انتهى منذ '+ar(-d)+' يوم':d===0?'ينتهي اليوم':'ينتهي بعد '+ar(d)+' يوم';
+function cBadge(u){if(!CALERT.includes('B')||!u.tenant||!u.end)return'';const d=daysTo(u.end);return d<=30?`<span class="cbadge">عقد: ${d<0?'منتهي':ar(d)+' يوم'}</span>`:''}
+function cList(list){return list.map(u=>{const d=daysTo(u.end);return `<button class="crow" data-u="${esc(u.id)}"><span><b>${esc(u.label)} · ${u.b===1?'الأولى':'الثانية'}</b><br><span class="mut">${esc(u.tenant)} · حتى ${dOnly(u.end)}</span></span><span class="pill" style="${d<=7?'background:var(--late);color:#fff':'background:color-mix(in srgb,var(--part) 25%,var(--card))'}">${endTxt(d)}</span></button>`}).join('')}
+function win(u){const s=status(u,selM);return `<button class="win st-${s}" data-u="${esc(u.id)}">${cBadge(u)}<b>${esc(u.label)}</b><small>${esc(u.tenant||'—')}</small><i>${ST[s]}</i></button>`}
 function facade(b){
   const us=sorted().filter(u=>u.b===b);
   const ups=us.filter(u=>(+u.floor)>0),low=us.filter(u=>!((+u.floor)>0));
@@ -258,13 +270,15 @@ function rDash(){
   const arrT=arr.reduce((s,x)=>s+x.owed,0);
   const vac=S.units.filter(u=>!u.tenant).length;
   const pct=x=>x.due?Math.min(100,Math.round(x.col/x.due*100)):0;
-  const ends=occ.filter(u=>u.end&&daysTo(u.end)<=60).sort((a,b)=>a.end.localeCompare(b.end));
+  const ends=soonC();
   const X=expFor(0,selM),X1=expFor(1,selM),X2=expFor(2,selM);
   const pend=S.exps.filter(x=>x.status==='pending'&&!x.void).sort((a,b)=>a.at-b.at);
   const opM=S.maint.filter(m=>m.status!=='done'&&!m.void);
+  const endsHtml=`<div class="card" id="endsCard"><h2>عقود تنتهي خلال شهر${ends.length?' ('+ar(ends.length)+')':''}</h2>${ends.length?cList(ends):'<div class="empty">لا توجد عقود تنتهي خلال شهر.</div>'}</div>`;
   const recent=[...S.pays].sort((a,b)=>b.at-a.at).slice(0,8);
   $('#v-dash').innerHTML=`${sampleNote()}
   ${sumCard()}
+  ${CALERT.includes('C')?endsHtml:''}
   ${reqCard()}
   ${pend.length?`<div class="card" style="margin-top:14px;border:2px solid var(--part)"><h2>طلبات موافقة (${ar(pend.length)})</h2>${pend.map(x=>`<div class="urow"><span><b>${esc(x.cat)}</b> · ${BN[x.b]} · <b>${money(x.amount)}</b>${x.note?'<br><span class="mut">'+esc(x.note)+'</span>':''}<br><span class="mut">${esc(name(x.by))} · ${dt(x.at)} ${img(x.receipt,'· الفاتورة')}</span></span><span style="flex:none"><button class="sbtn" data-appr="${esc(x.id)}">موافقة</button> <button class="sbtn dng" data-rej="${esc(x.id)}">رفض</button></span></div>`).join('')}</div>`:''}
   <div class="card" style="margin-top:14px"><h3>نسبة التحصيل لكل عمارة</h3>
@@ -273,7 +287,7 @@ function rDash(){
   ${opM.length?`<div class="card"><h2>صيانة مفتوحة (${ar(opM.length)})</h2>${opM.slice(0,6).map(m=>`<div class="urow"><span><b>${esc(place(m))}</b> · ${esc(m.desc)}</span><span class="mut">منذ ${ar(Math.max(0,Math.floor((Date.now()-m.at)/864e5)))} يوم</span></div>`).join('')}<button class="btn sec" data-v="mnt">كل الصيانة</button></div>`:''}
   <div class="card">${city()}</div>
   <div class="card" id="lateList"><h2>المتأخرون</h2>${arr.length?`<table class="stack"><thead><tr><th>الوحدة</th><th>المستأجر</th><th>المبلغ المتأخر</th><th>المدة</th></tr></thead><tbody>${arr.map(x=>`<tr data-u="${esc(x.u.id)}" style="cursor:pointer"><td>${esc(x.u.label)} · ${x.u.b===1?'الأولى':'الثانية'}</td><td>${esc(x.u.tenant)}</td><td class="n" style="color:var(--late);font-weight:700">${money(x.owed)}</td><td class="n">${ar(x.n)} ${x.n>1?'شهور':'شهر'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">لا يوجد متأخرون حتى هذا الشهر.</div>'}</div>
-  <div class="card"><h2>عقود تنتهي خلال ٦٠ يوماً</h2>${ends.length?ends.map(u=>{const d=daysTo(u.end);return `<div class="urow"><span>${esc(u.label)} · ${u.b===1?'الأولى':'الثانية'} — ${esc(u.tenant)}</span><span class="pill" style="${d<0?'background:var(--late);color:#fff':''}">${d<0?'انتهى منذ '+ar(-d)+' يوم':'باقي '+ar(d)+' يوم'}</span></div>`}).join(''):'<div class="empty">لا توجد عقود قريبة الانتهاء.</div>'}</div>
+  ${CALERT.includes('C')?'':endsHtml}
   <div class="card"><h2>آخر التسجيلات</h2>${recent.length?recent.map(p=>{const u=uById(p.unit);return `<div class="urow"><span>${esc(u?u.label:'؟')} · ${money(p.amount)} · ${MT[p.method]||''}${p.void?' <span class="pill">ملغي</span>':''}</span><span class="mut">${esc(name(p.by))} · ${dt(p.at)}</span></div>`}).join(''):'<div class="empty">لم يُسجَّل شيء بعد.</div>'}</div>`;
 }
 function rCollect(){
@@ -441,7 +455,7 @@ function openUnit(id,refresh){
   const rent=+u.rent||0,paid=paidFor(u,selM),rem=Math.max(0,rent-paid),a=arrears(u,selM);
   const hist=S.pays.filter(p=>p.unit===u.id).sort((x,y)=>y.at-x.at).slice(0,6);
   const mOpts=months(addM(curM,-11),addM(curM,1)).reverse().map(m=>`<option value="${m}"${m===selM?' selected':''}>${mLabel(m)}</option>`).join('');
-  sh.innerHTML=`<div class="shd"><div><h2>${esc(u.label)} · ${BN[u.b]}</h2><div>${esc(u.tenant||'الوحدة فاضية')}${u.phone?' · <a href="tel:'+esc(u.phone)+'" dir="ltr">'+esc(u.phone)+'</a>':''}</div>${u.end?'<div class="mut">العقد حتى '+dOnly(u.end)+'</div>':''}<div class="mut">عداد الكهرباء: <span dir="ltr">${esc(u.elec||'—')}</span> · عداد مياه العمارة: <span dir="ltr">${esc(S.cfg['water'+u.b]||'—')}</span></div></div><button class="x" id="xS" aria-label="إغلاق">×</button></div>
+  sh.innerHTML=`<div class="shd"><div><h2>${esc(u.label)} · ${BN[u.b]}</h2><div>${esc(u.tenant||'الوحدة فاضية')}${u.phone?' · <a href="tel:'+esc(u.phone)+'" dir="ltr">'+esc(u.phone)+'</a>':''}</div>${u.end?'<div class="mut">العقد: '+dOnly(u.start)+' ← '+dOnly(u.end)+' · <b style="color:'+(daysTo(u.end)<=30?'var(--late)':'inherit')+'">'+endTxt(daysTo(u.end))+'</b></div>':''}${u.contractImg||u.idImg?'<div class="mut">'+img(u.contractImg,'صورة العقد')+(u.contractImg&&u.idImg?' · ':'')+img(u.idImg,'صورة البطاقة')+'</div>':''}<div class="mut">عداد الكهرباء: <span dir="ltr">${esc(u.elec||'—')}</span> · عداد مياه العمارة: <span dir="ltr">${esc(S.cfg['water'+u.b]||'—')}</span></div></div><button class="x" id="xS" aria-label="إغلاق">×</button></div>
   ${u.tenant?`<div class="sum"><div><span>إيجار ${mLabel(selM)}</span><b>${money(rent)}</b></div><div><span>المدفوع</span><b style="color:var(--paid)">${money(paid)}</b></div><div><span>الباقي</span><b style="color:${rem?'var(--late)':'var(--paid)'}">${money(rem)}</b></div></div>
   ${a.owed?`<div class="note">إجمالي المتأخر على هذه الوحدة: <b>${money(a.owed)}</b> (${ar(a.n)} ${a.n>1?'شهور':'شهر'})</div>`:''}
   <form id="payF">
@@ -602,8 +616,10 @@ function rHome(){
   const opM=S.maint.filter(m=>m.status!=='done'&&!m.void).length;
   const net=S.units.reduce((s,u)=>s+paidFor(u,selM),0)-expFor(0,selM);
   const sub={sum:'الصافي '+money(net),dash:S.owner&&(pX+pR)?ar(pX+pR)+' طلب موافقة':'الصافي '+money(net),collect:late?ar(late)+' شقة لم تدفع كاملاً':'التحصيل والمستأجرون',ten:pR?ar(pR)+' بانتظار الموافقة':'شقة فاضية',exp:pX?ar(pX)+' بانتظار الموافقة':'فواتير السلم والمياه',mnt:opM?ar(opM)+' مشكلة مفتوحة':'بلاغ أو إصلاح',log:'كل الدفعات',units:'المستأجرون والعقود'};
-  const hot={dash:S.owner&&(pX+pR),collect:late,ten:pR,exp:pX,mnt:opM};
-  $('#v-home').innerHTML=`${sampleNote()}<div class="home">${navList().map(([v,l])=>`<button class="tile" data-v="${v}" style="--tc:${TCOL[v]}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[v]}</svg></span><b>${l}</b><small${hot[v]?' class="hot"':''}>${sub[v]}</small></button>`).join('')}</div>${S.owner?'<button class="btn sec" data-v="units" style="margin-top:16px">الشقق والمستخدمون والإعدادات</button>':''}`;
+  const sc=S.owner?soonC():[];
+  if(CALERT.includes('C')&&sc.length&&!(pX+pR))sub.dash=ar(sc.length)+' عقد ينتهي قريباً';
+  const hot={dash:S.owner&&(pX+pR+(CALERT.includes('C')?sc.length:0)),collect:late,ten:pR,exp:pX,mnt:opM};
+  $('#v-home').innerHTML=`${sampleNote()}${CALERT.includes('A')&&sc.length?`<div class="calert"><h3>عقود تنتهي خلال شهر (${ar(sc.length)})</h3>${cList(sc)}</div>`:''}<div class="home">${navList().map(([v,l])=>`<button class="tile" data-v="${v}" style="--tc:${TCOL[v]}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[v]}</svg></span><b>${l}</b><small${hot[v]?' class="hot"':''}>${sub[v]}</small></button>`).join('')}</div>${S.owner?'<button class="btn sec" data-v="units" style="margin-top:16px">الشقق والمستخدمون والإعدادات</button>':''}`;
 }
 function tabs(){
   const list=[['home','الرئيسية'],...navList()];
