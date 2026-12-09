@@ -155,6 +155,11 @@ h2,.lead{font-weight:700}
 .calert h3{color:var(--late);margin:0 0 6px}
 .crow{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 0;text-align:start;cursor:pointer;font:inherit;color:inherit}
 .crow:last-child{border:0}.crow .pill{white-space:nowrap;flex:none}
+.xf{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none}.xf::-webkit-scrollbar{display:none}
+.xf button{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:0 14px;min-height:40px;font:inherit;font-size:15px;cursor:pointer;color:inherit}
+.xf button.on{background:var(--pri);border-color:var(--pri);color:var(--priInk)}
+.xtot{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:14px 16px;margin-bottom:14px;display:flex;flex-direction:column;gap:2px}
+.xtot span{color:var(--mut);font-size:14px}.xtot b{font-size:30px;line-height:1.2}.xtot small{color:var(--mut);font-size:13px}
 </style>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
@@ -185,6 +190,7 @@ h2,.lead{font-weight:700}
   <section class="view" id="v-dash"></section>
   <section class="view" id="v-collect"></section>
   <section class="view" id="v-ten"></section>
+  <section class="view" id="v-xm"></section>
   <section class="view" id="v-exp"></section>
   <section class="view" id="v-mnt"></section>
   <section class="view" id="v-log"></section>
@@ -284,7 +290,7 @@ function rDash(){
   <div class="card" style="margin-top:14px"><h3>نسبة التحصيل لكل عمارة</h3>
     ${[[1,B1,X1],[2,B2,X2]].map(([b,x,e])=>`<div class="brow"><span>${BN[b]}</span><div class="bar"><i style="width:${pct(x)}%"></i></div><b>${money(x.col)} / ${money(x.due)}</b></div><div class="mut" style="margin:-4px 0 8px">المصروفات ${money(e)} · الصافي ${money(x.col-e)}</div>`).join('')}
   </div>
-  ${opM.length?`<div class="card"><h2>صيانة مفتوحة (${ar(opM.length)})</h2>${opM.slice(0,6).map(m=>`<div class="urow"><span><b>${esc(place(m))}</b> · ${esc(m.desc)}</span><span class="mut">منذ ${ar(Math.max(0,Math.floor((Date.now()-m.at)/864e5)))} يوم</span></div>`).join('')}<button class="btn sec" data-v="mnt">كل الصيانة</button></div>`:''}
+  ${opM.length?`<div class="card"><h2>صيانة مفتوحة (${ar(opM.length)})</h2>${opM.slice(0,6).map(m=>`<div class="urow"><span><b>${esc(place(m))}</b> · ${esc(m.desc)}</span><span class="mut">منذ ${ar(Math.max(0,Math.floor((Date.now()-m.at)/864e5)))} يوم</span></div>`).join('')}<button class="btn sec" data-xfgo="صيانة">كل الصيانة</button></div>`:''}
   <div class="card">${city()}</div>
   <div class="card" id="lateList"><h2>المتأخرون</h2>${arr.length?`<table class="stack"><thead><tr><th>الوحدة</th><th>المستأجر</th><th>المبلغ المتأخر</th><th>المدة</th></tr></thead><tbody>${arr.map(x=>`<tr data-u="${esc(x.u.id)}" style="cursor:pointer"><td>${esc(x.u.label)} · ${x.u.b===1?'الأولى':'الثانية'}</td><td>${esc(x.u.tenant)}</td><td class="n" style="color:var(--late);font-weight:700">${money(x.owed)}</td><td class="n">${ar(x.n)} ${x.n>1?'شهور':'شهر'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">لا يوجد متأخرون حتى هذا الشهر.</div>'}</div>
   ${CALERT.includes('C')?'':endsHtml}
@@ -328,6 +334,36 @@ function rMnt(){
   $('#v-mnt').innerHTML=`<button class="btn" data-act="newMnt" style="margin:0 0 14px">+ بلاغ صيانة جديد</button>
   <div class="card"><h2>مشاكل لم تُصلَح بعد (${ar(op.length)})</h2>${op.length?op.map(m=>`<div class="urow"><span><b>${esc(place(m))}</b><br>${esc(m.desc)}<br><span class="mut">${esc(name(m.by))} · ${dt(m.at)} · منذ ${ar(Math.max(0,Math.floor((Date.now()-m.at)/864e5)))} يوم ${img(m.before,'· صورة قبل')}</span></span><button class="sbtn" data-fix="${esc(m.id)}" style="flex:none">تم الإصلاح</button></div>`).join(''):'<div class="empty">لا توجد مشاكل مفتوحة.</div>'}</div>
   <div class="card"><h2>آخر ما تم إصلاحه</h2>${dn.length?dn.map(m=>`<div class="urow"><span><b>${esc(place(m))}</b> · ${esc(m.desc)}<br><span class="mut">${m.tech?'الفني: '+esc(m.tech)+' · ':''}${dt(m.fixedAt)} ${img(m.before,'· قبل')} ${img(m.after,'· بعد')}</span></span><b class="n">${money(m.cost)}</b></div>`).join(''):'<div class="empty">لا يوجد بعد.</div>'}</div>`;
+}
+var XMODE=3;
+function xmRow(kind,title,amount,lines,actions,dim){return `<div class="urow" style="${dim?'opacity:.5;text-decoration:line-through':''}"><span><span class="pill" style="background:${kind==='exp'?'color-mix(in srgb,#b4532a 16%,var(--card));color:#8a3b1c':'color-mix(in srgb,#c2412d 12%,var(--card));color:#a1301f'}">${kind==='exp'?'مصروف':'صيانة'}</span> <b>${title}</b>${amount!=null?' · <b>'+money(amount)+'</b>':''}${lines}</span><span style="flex:none">${actions}</span></div>`}
+function rXm(){
+  rExp();rMnt();
+  const strip=h=>h.replace(/^\s*<button class="btn"[^>]*>[^<]*<\/button>/,'');
+  const E=$('#v-exp').innerHTML,M=$('#v-mnt').innerHTML;
+  const two=`<div class="g2" style="gap:10px;margin-bottom:14px"><button class="btn" data-act="newExp" style="margin:0">+ مصروف</button><button class="btn" data-act="newMnt" style="margin:0">+ بلاغ صيانة</button></div>`;
+  let h='';
+  if(XMODE===1){
+    const t=S.xmTab||'exp';
+    h=`<div class="seg" style="margin-bottom:14px;width:100%">${[['exp','المصروفات'],['mnt','الصيانة']].map(([k,l])=>`<button data-xt="${k}" class="${k===t?'on':''}" style="flex:1;min-height:46px;font-size:17px">${l}</button>`).join('')}</div>${t==='exp'?E:M}`;
+  }else if(XMODE===2){
+    const m=strip(M);const k=m.indexOf('<div class="card"><h2>آخر ما تم');
+    h=two+m.slice(0,k)+strip(E)+m.slice(k);
+  }else{
+    const f=S.xmF||'all',it=[];
+    const xs=S.exps.filter(x=>x.month===selM&&(f==='all'||x.cat===f));
+    for(const x of xs)it.push({at:x.at,h:xmRow(x.cat==='صيانة'?'mnt':'exp',esc(x.cat)+' · '+(BN[x.b]||''),x.amount,`<br><span class="pill" style="${XC[x.status]||''}">${S.owner&&x.status==='pending'?'بانتظار موافقتك':XS[x.status]||''}</span>${x.note?' <span class="mut">'+esc(x.note)+'</span>':''}<br><span class="mut">${esc(name(x.by))} · ${dt(x.at)} ${img(x.receipt,'· الفاتورة')}</span>`,S.owner&&!x.void?(x.status==='pending'?`<button class="sbtn" data-appr="${esc(x.id)}">موافقة</button> <button class="sbtn dng" data-rej="${esc(x.id)}">رفض</button>`:`<button class="sbtn dng" data-xvoid="${esc(x.id)}">إلغاء</button>`):'',x.void)});
+    const ops=(f==='all'||f==='صيانة')?S.maint.filter(m=>!m.void&&m.status!=='done'):[];
+    for(const m of ops)it.push({at:m.at+1e13,h:xmRow('mnt','بلاغ صيانة · '+esc(place(m)),null,`<br>${esc(m.desc)}<br><span class="mut"><b style="color:var(--late)">لم تُصلَح</b> · منذ ${ar(Math.max(0,Math.floor((Date.now()-m.at)/864e5)))} يوم · ${esc(name(m.by))} ${img(m.before,'· صورة')}</span>`,`<button class="sbtn" data-fix="${esc(m.id)}">تم الإصلاح</button>`)});
+    it.sort((a,b)=>b.at-a.at);
+    const tot=xs.filter(xCounts).reduce((a,x)=>a+(+x.amount||0),0);
+    const lbl=f==='all'?'كل المصروفات':f;
+    h=two+`<div class="xf">${[['all','الكل'],...CATS.map(c=>[c,c])].map(([k,l])=>`<button data-xf="${esc(k)}" class="${k===f?'on':''}">${esc(l)}</button>`).join('')}</div>
+    <div class="xtot"><span>إجمالي ${esc(lbl)} · ${mLabel(selM)}</span><b>${money(tot)}</b>${f==='all'?`<small>${CATS.map(c=>{const v=S.exps.filter(x=>x.month===selM&&x.cat===c&&xCounts(x)).reduce((a,x)=>a+(+x.amount||0),0);return v?esc(c)+' '+money(v):''}).filter(Boolean).join(' · ')}</small>`:''}</div>
+    <div class="card">${it.length?it.map(x=>x.h).join(''):'<div class="empty">لا يوجد شيء لهذا الشهر.</div>'}</div>`;
+  }
+  $('#v-exp').innerHTML='';$('#v-mnt').innerHTML='';$('#v-xm').innerHTML=h;
+  try{$('.xf .on')?.scrollIntoView({inline:'nearest',block:'nearest'})}catch(e){}
 }
 function chips(id,list,on){return `<div class="chips" id="${id}">${list.map(([k,v])=>`<button type="button" data-m="${esc(k)}" class="${k==on?'on':''}">${esc(v)}</button>`).join('')}</div>`}
 const photo=(id,t)=>`<label class="photo"><input type="file" id="${id}" accept="image/*,application/pdf"><span>${t}</span></label>`;
@@ -441,7 +477,7 @@ function render(){
   $('#mLbl').textContent=mLabel(selM);
   for(const b of document.querySelectorAll('#tabs button'))b.classList.toggle('on',b.dataset.v===S.view);
   for(const v of document.querySelectorAll('.view'))v.classList.toggle('on',v.id==='v-'+S.view);
-  ({home:rHome,sum:rSum,dash:rDash,collect:rCollect,ten:rTen,exp:rExp,mnt:rMnt,log:rLog,units:rUnits})[S.view]();
+  ({xm:rXm,home:rHome,sum:rSum,dash:rDash,collect:rCollect,ten:rTen,exp:rExp,mnt:rMnt,log:rLog,units:rUnits})[S.view]();
   if($('#ov').classList.contains('on')&&openUnit.id&&!$('#sheet').dataset.busy)openUnit(openUnit.id,true);
 }
 
@@ -536,6 +572,9 @@ document.addEventListener('click',async e=>{
   if(t.dataset.u&&!t.closest('#sheet'))return openUnit(t.dataset.u);
   if(t.dataset.edit)return openEdit(t.dataset.edit);
   if(t.dataset.act==='newExp')return openExp();
+  if(t.dataset.xt){S.xmTab=t.dataset.xt;render();return}
+  if(t.dataset.xf){S.xmF=t.dataset.xf;render();return}
+  if(t.dataset.xfgo){S.xmF=t.dataset.xfgo;S.view='xm';render();scrollTo(0,0);return}
   if(t.dataset.bf!==undefined){S.bf=+t.dataset.bf;render();return}
   if(t.dataset.mm){selM=addM(selM,+t.dataset.mm);render();return}
   if(t.dataset.go){const g=t.dataset.go;S.view=g==='late'?'dash':g;closeSheet();render();if(g==='late')$('#lateList')?.scrollIntoView({behavior:'smooth'});else scrollTo(0,0);return}
@@ -584,6 +623,7 @@ function setRole(){
 }
 $('#role').onclick=()=>{S.owner=!S.owner;closeSheet();setRole();scrollTo(0,0)};
 const ICO={
+ xm:'<path class="d" d="M6 3h12v18l-2.5-1.6L13 21l-2.5-1.6L8 21l-2-1.6z"/><path d="M6 3h12v18l-2.5-1.6L13 21l-2.5-1.6L8 21l-2-1.6z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
  collect:'<path class="d" d="M3 10.5 12 4l9 6.5V20H3z"/><path d="M3 10.5 12 4l9 6.5"/><path d="M5 9v11h14V9"/><circle cx="12" cy="14" r="2.6"/><path d="M12 12.6v2.8"/>',
  exp:'<path class="d" d="M6 3h12v18l-2.5-1.6L13 21l-2.5-1.6L8 21l-2-1.6z"/><path d="M6 3h12v18l-2.5-1.6L13 21l-2.5-1.6L8 21l-2-1.6z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
  mnt:'<path class="d" d="M3 13h18v7H3z"/><path d="M3 13h18v7H3zM8 13V9a4 4 0 0 1 8 0v4"/><path d="M10 16.5h4"/>',
@@ -591,8 +631,8 @@ const ICO={
  ten:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M19 8v6M16 11h6"/>',
  log:'<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
  units:'<path d="M4 22V3h11v19M15 9h5v13M2 22h20"/><path d="M8 7h3M8 11h3M8 15h3"/>'};
-const TCOL={collect:'#4d9a5f',exp:'#b4532a',mnt:'#c2412d',dash:'#7a5a3a',ten:'#3a6fd8',log:'#6b5bb5',units:'#8a7a5c'};
-function navList(){return S.owner?[['collect','الإيجارات'],['exp','المصروفات'],['mnt','الصيانة'],['dash','الحسابات']]:[['collect','الإيجارات'],['exp','المصروفات'],['mnt','الصيانة']]}
+const TCOL={xm:'#b4532a',collect:'#4d9a5f',exp:'#b4532a',mnt:'#c2412d',dash:'#7a5a3a',ten:'#3a6fd8',log:'#6b5bb5',units:'#8a7a5c'};
+function navList(){return S.owner?[['collect','الإيجارات'],['xm','المصروفات'],['dash','الحسابات']]:[['collect','الإيجارات'],['xm','المصروفات']]}
 function sumCard(){
   const b=S.bf,us=S.units.filter(u=>!b||u.b===b),occ=us.filter(u=>u.tenant);
   const due=occ.reduce((s,u)=>s+(+u.rent||0),0),col=us.reduce((s,u)=>s+paidFor(u,selM),0);
@@ -601,12 +641,12 @@ function sumCard(){
   const nLate=occ.filter(u=>arrears(u,selM).owed>0).length;
   return `<div class="sumc"><div class="sch"><h2>ملخص ${mLabel(selM)}</h2><div class="seg">${[[0,'الكل'],[1,'الأولى'],[2,'الثانية']].map(([k,l])=>`<button data-bf="${k}" class="${k===b?'on':''}">${l}</button>`).join('')}</div></div>
   <div class="snav"><button data-mm="-1">→ الشهر السابق</button><button data-mm="1">الشهر التالي ←</button></div>
-  <button class="snet" data-go="exp"><span>الصافي (المحصّل − المصروفات)</span><b style="color:${net<0?'var(--late)':'var(--paid)'}">${money(net)}</b></button>
+  <button class="snet" data-go="xm"><span>الصافي (المحصّل − المصروفات)</span><b style="color:${net<0?'var(--late)':'var(--paid)'}">${money(net)}</b></button>
   <div class="sgrid">
    <button data-go="units"><span>الإيجار المستحق</span><b>${money(due)}</b><small>${ar(occ.length)} وحدة مؤجرة</small></button>
    <button data-go="log"><span>المحصّل</span><b style="color:var(--paid)">${money(col)}</b><div class="bar"><i style="width:${pc}%"></i></div><small>${ar(pc)}٪ من المستحق</small></button>
    <button data-go="late"><span>المتأخرات</span><b style="color:${tot?'var(--late)':'inherit'}">${money(tot)}</b><small>هذا الشهر ${money(cur)} · سابقة ${money(prev)}</small><small>${ar(nLate)} وحدة</small></button>
-   <button data-go="exp"><span>المصروفات</span><b>${money(x)}</b><small>اضغط للتفاصيل</small></button>
+   <button data-go="xm"><span>المصروفات</span><b>${money(x)}</b><small>اضغط للتفاصيل</small></button>
   </div></div>`;
 }
 function rSum(){$('#v-sum').innerHTML=sumCard()}
@@ -618,7 +658,8 @@ function rHome(){
   const sub={sum:'الصافي '+money(net),dash:S.owner&&(pX+pR)?ar(pX+pR)+' طلب موافقة':'الصافي '+money(net),collect:late?ar(late)+' شقة لم تدفع كاملاً':'التحصيل والمستأجرون',ten:pR?ar(pR)+' بانتظار الموافقة':'شقة فاضية',exp:pX?ar(pX)+' بانتظار الموافقة':'فواتير السلم والمياه',mnt:opM?ar(opM)+' مشكلة مفتوحة':'بلاغ أو إصلاح',log:'كل الدفعات',units:'المستأجرون والعقود'};
   const sc=S.owner?soonC():[];
   if(CALERT.includes('C')&&sc.length&&!(pX+pR))sub.dash=ar(sc.length)+' عقد ينتهي قريباً';
-  const hot={dash:S.owner&&(pX+pR+(CALERT.includes('C')?sc.length:0)),collect:late,ten:pR,exp:pX,mnt:opM};
+  sub.xm=[pX?ar(pX)+' بانتظار الموافقة':'',opM?ar(opM)+' مشكلة مفتوحة':''].filter(Boolean).join(' · ')||'فواتير وإصلاحات';
+  const hot={xm:pX+opM,dash:S.owner&&(pX+pR+(CALERT.includes('C')?sc.length:0)),collect:late,ten:pR,exp:pX,mnt:opM};
   $('#v-home').innerHTML=`${sampleNote()}${CALERT.includes('A')&&sc.length?`<div class="calert"><h3>عقود تنتهي خلال شهر (${ar(sc.length)})</h3>${cList(sc)}</div>`:''}<div class="home">${navList().map(([v,l])=>`<button class="tile" data-v="${v}" style="--tc:${TCOL[v]}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[v]}</svg></span><b>${l}</b><small${hot[v]?' class="hot"':''}>${sub[v]}</small></button>`).join('')}</div>${S.owner?'<button class="btn sec" data-v="units" style="margin-top:16px">الشقق والمستخدمون والإعدادات</button>':''}`;
 }
 function tabs(){
