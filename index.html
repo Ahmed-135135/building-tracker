@@ -161,6 +161,19 @@ h2,.lead{font-weight:700}
 .xtot{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:14px 16px;margin-bottom:14px;display:flex;flex-direction:column;gap:2px}
 .xtot span{color:var(--mut);font-size:14px}.xtot b{font-size:30px;line-height:1.2}.xtot small{color:var(--mut);font-size:13px}
 .xmh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:2px solid var(--line);padding-bottom:6px;margin-bottom:4px}.xmh h2{margin:0}.xmh b{font-size:22px;color:var(--pri);white-space:nowrap}
+.bv{flex:1 1 300px;max-width:440px;background:var(--card);border-radius:16px;padding:14px;border:1px solid var(--line)}
+.bv h3{margin:0 0 10px;font-size:18px;display:flex;justify-content:space-between;align-items:baseline}
+.bv h3 small{font-size:13px;color:var(--mut);font-weight:500}
+.flr{margin-top:12px}.fll{font-size:13px;color:var(--mut);font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.fll::after{content:"";flex:1;height:1px;background:var(--line)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ac{position:relative;border:1px solid var(--line);border-inline-start:6px solid var(--k);background:var(--bg);border-radius:12px;padding:8px 10px;text-align:start;display:flex;flex-direction:column;gap:1px;cursor:pointer;color:var(--ink)}
+.ac b{font-size:15px}.ac .nm{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ac .rt{font-size:12px;color:var(--mut)}.ac .sp{align-self:flex-start;font-size:11.5px;font-weight:700;border-radius:999px;padding:0 8px;background:var(--k);color:#fff;margin-top:3px}
+.ac.st-part .sp{color:#231a00}
+.ac.st-paid{--k:#4d9a5f}.ac.st-late{--k:#c2412d}.ac.st-part{--k:#e0a03a}.ac.st-vac{--k:#b8ada2}.ac.st-wait{--k:#cdbfae}
+.ac.st-paid,.ac.st-late,.ac.st-part,.ac.st-vac{background:var(--bg)}
+.ac .cbadge{top:6px;left:8px;transform:none}
 </style>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
@@ -267,14 +280,12 @@ const endTxt=d=>d<0?'انتهى منذ '+ar(-d)+' يوم':d===0?'ينتهي ال
 function cBadge(u){if(!CALERT.includes('B')||!u.tenant||!u.end)return'';const d=daysTo(u.end);return d<=30?`<span class="cbadge">عقد: ${d<0?'منتهي':ar(d)+' يوم'}</span>`:''}
 function cList(list){return list.map(u=>{const d=daysTo(u.end);return `<button class="crow" data-u="${esc(u.id)}"><span><b>${esc(u.label)} · ${u.b===1?'الأولى':'الثانية'}</b><br><span class="mut">${esc(u.tenant)} · حتى ${dOnly(u.end)}</span></span><span class="pill" style="${d<=7?'background:var(--late);color:#fff':'background:color-mix(in srgb,var(--part) 25%,var(--card))'}">${endTxt(d)}</span></button>`}).join('')}
 function win(u){const s=status(u,selM);return `<button class="win st-${s}" data-u="${esc(u.id)}">${cBadge(u)}<b>${esc(u.label)}</b><small>${esc(u.tenant||'—')}</small><i>${ST[s]}</i></button>`}
-function facade(b){
-  const us=sorted().filter(u=>u.b===b);
-  const ups=us.filter(u=>(+u.floor)>0),low=us.filter(u=>!((+u.floor)>0));
-  const fls=[...new Set(ups.map(u=>+u.floor))].sort((a,c)=>c-a);
-  const maxC=Math.max(1,...fls.map(f=>ups.filter(u=>+u.floor===f).length));
-  const rows=fls.map(f=>`<div class="fl" style="--c:${maxC}">${ups.filter(u=>+u.floor===f).map(win).join('')}</div>`).join('');
-  return `<div class="bldg"><div class="bname">${BN[b]}</div><div class="roof"></div><div class="face">${rows||'<div class="mut">لا توجد شقق</div>'}</div><div class="ground"></div><div class="base"><div class="fl" style="--c:${Math.max(1,low.length)}">${low.map(win).join('')}</div></div></div>`;
-}
+const shortN=t=>{t=(t||'').replace(/\(.*?\)/g,'').replace(/^(مدام|مهندس|م\.)\s*\/?\s*/,'').trim().split(/\s+/);return t.slice(0,2).join(' ')};
+const FN={0:'البدروم',1:'الدور الأرضي',2:'الدور الأول',3:'الدور الثاني',4:'الدور الثالث',5:'الدور الرابع',6:'الدور الخامس'};
+const card=u=>{const s=status(u,selM);return `<button class="ac st-${s}" data-u="${esc(u.id)}">${cBadge(u)}<b>${esc(u.label)}</b><span class="nm">${esc(u.tenant?shortN(u.tenant):'فاضية')}</span><span class="rt">${u.tenant?money(rentFor(u,selM)):''}</span><span class="sp">${ST[s]}</span></button>`};
+function facade(b){const us=sorted().filter(u=>u.b===b);const fls=[...new Set(us.map(u=>+u.floor||0))].sort((a,c)=>c-a);
+ const n=us.filter(u=>u.tenant).length;
+ return `<div class="bv"><h3>${BN[b]}<small>${ar(n)} من ${ar(us.length)} مؤجرة</small></h3>${fls.map(f=>`<div class="flr"><div class="fll">${FN[f]||'الدور '+ar(f)}</div><div class="cards">${us.filter(u=>(+u.floor||0)===f).map(card).join('')}</div></div>`).join('')}</div>`};
 const legend=`<div class="legend"><span style="--d:var(--paid)">دفع</span><span style="--d:var(--part)">دفع جزء</span><span style="--d:var(--late)">متأخر</span><span style="--d:var(--card);outline:0">لم يحن الموعد</span><span style="--d:var(--vac)">فاضية</span></div>`;
 const city=()=>`<div class="city">${facade(1)}${facade(2)}</div>${legend}`;
 const sampleNote=()=>S.units.some(u=>u.sample)?`<div class="note">الأسماء والإيجارات الحالية بيانات تجريبية للتجربة فقط.${S.owner?' استبدلها من تبويب «الشقق»، أو احذفها كلها من هناك.':''}</div>`:'';
