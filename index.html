@@ -174,6 +174,25 @@ h2,.lead{font-weight:700}
 .ac.st-paid{--k:#4d9a5f}.ac.st-late{--k:#c2412d}.ac.st-part{--k:#e0a03a}.ac.st-vac{--k:#b8ada2}.ac.st-wait{--k:#cdbfae}
 .ac.st-paid,.ac.st-late,.ac.st-part,.ac.st-vac{background:var(--bg)}
 .ac .cbadge{top:6px;left:8px;transform:none}
+.twin{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));align-items:start}
+.bx{border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 6px 18px rgba(60,40,20,.10);border:2px solid var(--b)}
+.bh{display:flex;align-items:center;gap:10px;padding:12px 12px;background:linear-gradient(135deg,var(--bd),var(--b));color:#fff}
+.bh h3{margin:0;font-size:17px}.bh small{opacity:.9;font-size:12px}
+.bi{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.2);display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
+.bp{margin-inline-start:auto;font-size:20px;font-weight:800}
+.fr{display:grid;grid-template-columns:44px 1fr;gap:6px;padding:8px 8px;background:var(--f);border-top:1px solid rgba(0,0,0,.06)}
+.fr .fl{font-size:11.5px;font-weight:800;color:var(--bd);display:grid;place-items:center;text-align:center;writing-mode:vertical-rl;transform:rotate(180deg)}
+.aps{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:5px}
+.ap{position:relative;border:0;border-radius:10px;cursor:pointer;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}
+.ap b{font-size:15px;line-height:1.1}.ap .nm{font-size:11.5px;font-weight:600;line-height:1.25;text-align:center;min-height:2.5em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;width:100%}
+.ap .st{font-size:10.5px;font-weight:700;white-space:nowrap}.ap .st em{font-style:normal;margin-inline-end:2px}
+.ap .cbadge{top:-8px;font-size:10px}
+.fr.bsm{border-top:4px solid #6b5a4c}
+.legend{margin-top:12px}
+.m1 .ap{background:#fff;color:#2b1d12;box-shadow:0 1px 3px rgba(0,0,0,.12);border-bottom:5px solid var(--s)}
+.m1 .ap .st{color:var(--s)}
+.m1 .ap.s-vac{opacity:.75}
+.fr.bsm .fl{color:#fff}
 </style>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
@@ -287,7 +306,19 @@ function facade(b){const us=sorted().filter(u=>u.b===b);const fls=[...new Set(us
  const n=us.filter(u=>u.tenant).length;
  return `<div class="bv"><h3>${BN[b]}<small>${ar(n)} من ${ar(us.length)} مؤجرة</small></h3>${fls.map(f=>`<div class="flr"><div class="fll">${FN[f]||'الدور '+ar(f)}</div><div class="cards">${us.filter(u=>(+u.floor||0)===f).map(card).join('')}</div></div>`).join('')}</div>`};
 const legend=`<div class="legend"><span style="--d:var(--paid)">دفع</span><span style="--d:var(--part)">دفع جزء</span><span style="--d:var(--late)">متأخر</span><span style="--d:var(--card);outline:0">لم يحن الموعد</span><span style="--d:var(--vac)">فاضية</span></div>`;
-const city=()=>`<div class="city">${facade(1)}${facade(2)}</div>${legend}`;
+const bStats=b=>{const us=sorted().filter(u=>u.b===b);const due=us.reduce((s,u)=>s+rentFor(u,selM),0),col=us.reduce((s,u)=>s+Math.min(paidFor(u,selM),rentFor(u,selM)||paidFor(u,selM)),0);const c={};for(const u of us){const s=status(u,selM);c[s]=(c[s]||0)+1}return{us,due,col,c,occ:us.filter(u=>u.tenant).length}};
+const pctOf=(a,b)=>b?Math.round(a/b*100):0;
+const floorsOf=us=>[...new Set(us.map(u=>+u.floor||0))].sort((a,c)=>c-a);
+const FLN={0:'البدروم',1:'الأرضي',2:'الأول',3:'الثاني',4:'الثالث',5:'الرابع'};
+const SK={paid:'#3f9a5a',late:'#c8402c',part:'#e3a234',vac:'#a9a097',wait:'#6f8fbf'};
+const IC={paid:'✓',late:'!',part:'½',vac:'–',wait:'…'};
+const BC={1:{n:'#a8737a',d:'#7d4f56',tints:['#6e5559','#fbeff0','#f5e1e3','#eed1d4','#e6c0c4']},2:{n:'#5c7290',d:'#3f5470',tints:['#4a5260','#edf1f7','#dbe3ee','#c8d4e5','#b5c5dc']}};
+const FC=['#d9cbb8','#fdf3dc','#e2eefc','#e4f3e2','#f1e4f7','#fde4e4'];
+function bldHTML(b,mode){const{us,due,col,c}=bStats(b);const fls=floorsOf(us);const C=BC[b];
+ const apt=u=>{const s=status(u,selM);return `<button class="ap s-${s}" style="--s:${SK[s]}" data-u="${esc(u.id)}">${cBadge(u)}<b>${esc(u.label.replace('شقة ',''))}</b><span class="nm">${esc(u.tenant?shortN(u.tenant):'فاضية')}</span><span class="st"><em>${IC[s]}</em>${ST[s]}</span></button>`};
+ return `<div class="bx m${mode}" style="--b:${C.n};--bd:${C.d}"><div class="bh"><span class="bi">${b===1?'١':'٢'}</span><div><h3>${BN[b]}</h3><small>${b===1?'أسماء':'أحمد'} · محصّل ${money(col)} من ${money(due)}</small></div><span class="bp">${ar(pctOf(col,due))}٪</span></div>
+ ${fls.map(f=>{const fu=us.filter(u=>(+u.floor||0)===f);const bg=mode===3?FC[f]:C.tints[f];return `<div class="fr${f===0?' bsm':''}" style="--f:${bg}"><div class="fl">${FLN[f]}</div><div class="aps" style="--c:${fu.length}">${fu.map(apt).join('')}</div></div>`}).join('')}</div>`}
+const city=()=>`<div class="twin">${bldHTML(1,1)}${bldHTML(2,1)}</div>${legend}`;
 const sampleNote=()=>S.units.some(u=>u.sample)?`<div class="note">الأسماء والإيجارات الحالية بيانات تجريبية للتجربة فقط.${S.owner?' استبدلها من تبويب «الشقق»، أو احذفها كلها من هناك.':''}</div>`:'';
 
 /* ---------- views ---------- */
