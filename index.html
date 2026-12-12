@@ -194,6 +194,25 @@ h2,.lead{font-weight:700}
 .m1 .ap.s-vac{opacity:.75}
 .fr.bsm .fl{color:#fff}
 .ap .sm{font-size:11px;color:#6b5e55;line-height:1.35}.ap .sm.ow{color:#c8402c;font-weight:700}.ap .sm.ok{color:#3f9a5a}
+.xr{display:grid;grid-template-columns:1fr auto 26px;gap:8px;align-items:center;padding:7px 2px;border-top:1px solid var(--line);font-size:14px}
+.xr .xn{line-height:1.35}.xr b{white-space:nowrap;font-size:14px}
+.xr.xv{opacity:.45;text-decoration:line-through}
+.xx{width:24px;height:24px;border-radius:50%;border:1px solid #e3c9c2;background:#fff;color:#c8402c;cursor:pointer;font-size:15px;line-height:1;padding:0}
+.mch{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin-bottom:4px}
+.mch button{flex:none;min-width:96px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:8px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--ink)}
+.mch button i{display:block;width:26px;background:#e6c7b8;border-radius:5px 5px 0 0;margin-top:auto}
+.mch button b{font-size:13px}.mch button small{font-size:12px;color:var(--mut)}
+.mch button.on{border:2px solid #b5542f;background:#fbefe8}.mch button.on i{background:#b5542f}
+.mch{align-items:stretch}
+.xs{padding:12px}.xs input{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:15px;background:var(--bg)}
+.pch{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:10px 0}.pch button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 2px;font-size:12.5px;font-weight:600;cursor:pointer;color:var(--ink)}
+.pch button.on{background:#b5542f;color:#fff;border-color:#b5542f}
+.sbx{display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg,#8f3d1f,#b5542f);color:#fff;border-radius:14px;padding:12px 14px}
+.sbx small{display:block;opacity:.9;font-size:12.5px}.sbx b{font-size:22px}.sbx span{background:rgba(255,255,255,.2);border-radius:99px;padding:2px 10px;font-size:12.5px}
+.mh2{display:flex;justify-content:space-between;padding:10px 2px 4px;color:#8f3d1f;font-size:14px}.mh2:first-child{padding-top:0}
+.xt .tt{background:#fbefe8;font-weight:800;color:#8f3d1f}
+.xr{grid-template-columns:1fr auto auto}.xa{display:flex;gap:4px;align-items:center}.xx[data-sure]{width:auto;padding:0 8px;border-radius:12px;font-size:12px}
+.mch{scrollbar-width:thin}
 </style>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
@@ -392,12 +411,27 @@ function rMnt(){
 var XMODE=3;
 function xmRow(kind,title,amount,lines,actions,dim){return `<div class="urow" style="${dim?'opacity:.5;text-decoration:line-through':''}"><span><span class="pill" style="background:${kind==='exp'?'color-mix(in srgb,#b4532a 16%,var(--card));color:#8a3b1c':'color-mix(in srgb,#c2412d 12%,var(--card));color:#a1301f'}">${kind==='exp'?'مصروف':'صيانة'}</span> <b>${title}</b>${amount!=null?' · <b>'+money(amount)+'</b>':''}${lines}</span><span style="flex:none">${actions}</span></div>`}
 function rXm(){
-  const all=[...S.exps].sort((a,b)=>b.at-a.at);
-  const ms=[...new Set([selM,...all.map(x=>x.month)])].sort().reverse();
-  const row=x=>`<div class="urow" style="${x.void||x.status==='rejected'?'opacity:.5;text-decoration:line-through':''}"><span><b>${esc(x.note||x.cat||'—')}</b>${x.cat&&x.note&&!x.note.includes(x.cat)?' <span class="mut">('+esc(x.cat)+')</span>':''}${x.status==='pending'?' <span class="pill" style="'+XC.pending+'">'+(S.owner?'بانتظار موافقتك':'بانتظار الموافقة')+'</span>':''}<br><span class="mut">${esc(name(x.by))} · ${dt(x.at)} ${img(x.receipt,'· الفاتورة')}</span></span><span style="flex:none;text-align:end"><b class="n">${money(x.amount)}</b>${S.owner&&!x.void?(x.status==='pending'?`<br><button class="sbtn" data-appr="${esc(x.id)}">موافقة</button> <button class="sbtn dng" data-rej="${esc(x.id)}">رفض</button>`:x.status!=='rejected'?`<br><button class="sbtn dng" data-xvoid="${esc(x.id)}">إلغاء</button>`:''):''}</span></div>`;
-  $('#v-xm').innerHTML=`<button class="btn" data-act="newExp" style="margin:0 0 14px">+ مصروف جديد</button>`+ms.map(m=>{const xs=all.filter(x=>x.month===m);const tot=xs.filter(xCounts).reduce((a,x)=>a+(+x.amount||0),0);
-    return `<div class="card" id="xm-${m}"><div class="xmh"><h2>${mLabel(m)}</h2><b>${money(tot)}</b></div>${xs.length?xs.map(row).join(''):'<div class="empty">لا توجد مصروفات في هذا الشهر.</div>'}</div>`}).join('');
+  const PER=[['1','هذا الشهر'],['6','آخر ٦ أشهر'],['12','آخر سنة'],['all','الكل']];
+  if(!S.xp)S.xp='12';if(S.xq==null)S.xq='';
+  const inPer=m=>S.xp==='all'||(m>=addM(curM,1-(+S.xp))&&m<=curM);
+  const q=S.xq.trim(),match=x=>!q||(x.note||'').includes(q)||(x.cat||'').includes(q);
+  const sum=xs=>xs.filter(xCounts).reduce((a,x)=>a+(+x.amount||0),0);
+  const row=x=>`<div class="xr ${x.void||x.status==='rejected'?'xv':''}"><span class="xn">${esc(x.note||x.cat||'—')}${x.status==='pending'?' <span class="pill" style="'+XC.pending+'">بانتظار الموافقة</span>':''}${x.status==='rejected'?' <span class="pill">مرفوض</span>':''}</span><b>${money(x.amount)}</b><span class="xa">${!x.void&&x.status==='pending'?`<button class="sbtn" data-appr="${esc(x.id)}">موافقة</button><button class="sbtn dng" data-rej="${esc(x.id)}">رفض</button>`:''}${!x.void&&x.status!=='rejected'?`<button class="xx" data-xvoid="${esc(x.id)}" title="إلغاء">×</button>`:''}</span></div>`;
+  const inP=S.exps.filter(x=>inPer(x.month));const hit=inP.filter(match);
+  const lbl=PER.find(p=>p[0]===S.xp)[1];
+  const top=`<div class="card xs"><input type="search" id="xq" placeholder="ابحث عن بند، مثلاً: كهرباء" value="${esc(S.xq)}"><div class="pch">${PER.map(([k,v])=>`<button data-xp="${k}" class="${S.xp===k?'on':''}">${v}</button>`).join('')}</div><div class="sbx"><div><small>${q?'مصروف «'+esc(q)+'»':'إجمالي المصروفات'} · ${lbl}</small><b>${money(sum(hit))}</b></div><span>${ar(hit.filter(xCounts).length)} بند</span></div></div>`;
+  let body;
+  if(q){const ms=[...new Set(hit.map(x=>x.month))].sort().reverse();
+    body=`<div class="card">${ms.length?ms.map(m=>{const r=hit.filter(x=>x.month===m).sort((a,b)=>b.at-a.at);return `<div class="mh2"><b>${mLabel(m)}</b><span>${money(sum(r))}</span></div>${r.map(row).join('')}`}).join(''):'<div class="mut">لا توجد نتائج في هذه الفترة.</div>'}</div>`}
+  else{const ms=[...new Set([...(S.xp==='all'||inPer(curM)?[curM]:[]),...inP.map(x=>x.month)])].sort().reverse();
+    if(!ms.includes(S.xmsel))S.xmsel=ms[0];const m=S.xmsel;const mx=Math.max(1,...ms.map(k=>sum(S.exps.filter(x=>x.month===k))));
+    const xs=S.exps.filter(x=>x.month===m).sort((a,b)=>b.at-a.at);
+    body=`<div class="mch">${ms.map(k=>{const t=sum(S.exps.filter(x=>x.month===k));return `<button data-xmsel="${k}" class="${k===m?'on':''}"><i style="height:${Math.max(4,Math.round(t/mx*34))}px"></i><b>${mLabel(k)}</b><small>${money(t)}</small></button>`}).join('')}</div>
+    <div class="card"><div class="xmh"><h2>${mLabel(m)}</h2><b>${money(sum(xs))}</b></div>${xs.length?xs.map(row).join(''):'<div class="mut">لا توجد مصروفات في هذا الشهر.</div>'}</div>`}
+  $('#v-xm').innerHTML=`<button class="btn" data-act="newExp" style="margin:0 0 12px">+ مصروف جديد</button>${top}${body}`;
 }
+document.addEventListener('click',e=>{const t=e.target.closest('[data-xp],[data-xmsel]');if(!t)return;if(t.dataset.xp)S.xp=t.dataset.xp;else S.xmsel=t.dataset.xmsel;rXm()});
+document.addEventListener('input',e=>{if(e.target.id!=='xq')return;S.xq=e.target.value;const p=e.target.selectionStart;rXm();const q=$('#xq');q.focus();try{q.setSelectionRange(p,p)}catch(_){}});
 function chips(id,list,on){return `<div class="chips" id="${id}">${list.map(([k,v])=>`<button type="button" data-m="${esc(k)}" class="${k==on?'on':''}">${esc(v)}</button>`).join('')}</div>`}
 const photo=(id,t)=>`<label class="photo"><input type="file" id="${id}" accept="image/*,application/pdf"><span>${t}</span></label>`;
 function addYears(d,n){const[y,m,dd]=d.split('-').map(Number);const x=new Date(y+n,m-1,dd);x.setDate(x.getDate()-1);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())}
