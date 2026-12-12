@@ -193,6 +193,7 @@ h2,.lead{font-weight:700}
 .m1 .ap .st{color:var(--s)}
 .m1 .ap.s-vac{opacity:.75}
 .fr.bsm .fl{color:#fff}
+.ap .sm{font-size:11px;color:#6b5e55;line-height:1.35}.ap .sm.ow{color:#c8402c;font-weight:700}.ap .sm.ok{color:#3f9a5a}
 </style>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
@@ -315,7 +316,7 @@ const IC={paid:'✓',late:'!',part:'½',vac:'–',wait:'…'};
 const BC={1:{n:'#a8737a',d:'#7d4f56',tints:['#6e5559','#fbeff0','#f5e1e3','#eed1d4','#e6c0c4']},2:{n:'#5c7290',d:'#3f5470',tints:['#4a5260','#edf1f7','#dbe3ee','#c8d4e5','#b5c5dc']}};
 const FC=['#d9cbb8','#fdf3dc','#e2eefc','#e4f3e2','#f1e4f7','#fde4e4'];
 function bldHTML(b,mode){const{us,due,col,c}=bStats(b);const fls=floorsOf(us);const C=BC[b];
- const apt=u=>{const s=status(u,selM);return `<button class="ap s-${s}" style="--s:${SK[s]}" data-u="${esc(u.id)}">${cBadge(u)}<b>${esc(u.label.replace('شقة ',''))}</b><span class="nm">${esc(u.tenant?shortN(u.tenant):'فاضية')}</span><span class="st"><em>${IC[s]}</em>${ST[s]}</span></button>`};
+ const apt=u=>{const s=status(u,selM),a=u.tenant?arrears(u,selM).owed:0;return `<button class="ap s-${s}" style="--s:${SK[s]}" data-u="${esc(u.id)}">${cBadge(u)}<b>${esc(u.label.replace('شقة ',''))}</b><span class="nm">${esc(u.tenant?shortN(u.tenant):'فاضية')}</span>${u.tenant?`<span class="sm">${money(u.rent)}</span><span class="sm ${a?'ow':'ok'}">${a?'عليه '+money(a):'لا متأخرات'}</span>`:''}<span class="st"><em>${IC[s]}</em>${ST[s]}</span></button>`};
  return `<div class="bx m${mode}" style="--b:${C.n};--bd:${C.d}"><div class="bh"><span class="bi">${b===1?'١':'٢'}</span><div><h3>${BN[b]}</h3><small>${b===1?'أسماء':'أحمد'} · محصّل ${money(col)} من ${money(due)}</small></div><span class="bp">${ar(pctOf(col,due))}٪</span></div>
  ${fls.map(f=>{const fu=us.filter(u=>(+u.floor||0)===f);const bg=mode===3?FC[f]:C.tints[f];return `<div class="fr${f===0?' bsm':''}" style="--f:${bg}"><div class="fl">${FLN[f]}</div><div class="aps" style="--c:${fu.length}">${fu.map(apt).join('')}</div></div>`}).join('')}</div>`}
 const city=()=>`<div class="twin">${bldHTML(1,1)}${bldHTML(2,1)}</div>${legend}`;
